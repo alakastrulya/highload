@@ -4,7 +4,7 @@ Final project for the Data-Intensive Application Development course.
 
 A chocolate factory as 4 Spring Boot microservices. A shop orders a batch of candies, the warehouse reserves ingredients by recipe, a production line cooks the batch, and the customer gets notifications. If production fails, the ingredients go back to the warehouse (Saga with compensation). Services talk only through Apache Kafka events; each service has its own PostgreSQL database.
 
-![Architecture](docs/architecture.png)
+![Architecture](architecture.png)
 
 ## Stack
 
