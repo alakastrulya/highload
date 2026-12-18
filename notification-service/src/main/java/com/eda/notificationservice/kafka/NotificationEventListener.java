@@ -1,14 +1,14 @@
 package com.eda.notificationservice.kafka;
 
-import com.eda.notificationservice.model.Notification;
-import com.eda.notificationservice.repository.NotificationRepository;
+import com.eda.notificationservice.messaging.KafkaRecords;
+import com.eda.notificationservice.service.NotificationService;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.kafka.support.KafkaHeaders;
-import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -16,22 +16,30 @@ public class NotificationEventListener {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationEventListener.class);
 
-    private final NotificationRepository repository;
+    private final NotificationService notificationService;
     private final ObjectMapper objectMapper;
 
-    public NotificationEventListener(NotificationRepository repository, ObjectMapper objectMapper) {
-        this.repository = repository;
+    public NotificationEventListener(NotificationService notificationService, ObjectMapper objectMapper) {
+        this.notificationService = notificationService;
         this.objectMapper = objectMapper;
     }
 
     @KafkaListener(topics = {"order.placed", "ingredients.reserved", "ingredients.shortage",
                              "production.completed", "production.failed"})
-    public void onEvent(String json, @Header(KafkaHeaders.RECEIVED_TOPIC) String topic) throws Exception {
-        JsonNode event = objectMapper.readTree(json);
+    public void onEvent(ConsumerRecord<String, String> record) throws JsonProcessingException {
+        String topic = record.topic();
+        JsonNode event = objectMapper.readTree(record.value());   // битый JSON -> исключение -> DLT
+
         long orderId = event.get("orderId").asLong();
+        int version = KafkaRecords.schemaVersion(record);
+
+
+        String priority = event.hasNonNull("priority") ? event.get("priority").asText() : "NORMAL";
 
         String text = switch (topic) {
-            case "order.placed"         -> "Order received";
+            case "order.placed"         -> "EXPRESS".equals(priority)
+                                           ? "EXPRESS order received, we will hurry"
+                                           : "Order received";
             case "ingredients.reserved" -> "Ingredients reserved, production started";
             case "ingredients.shortage" -> "Order rejected: " + event.get("reason").asText();
             case "production.completed" -> "Candies are ready!";
@@ -39,7 +47,7 @@ public class NotificationEventListener {
             default                     -> topic;
         };
 
-        repository.save(new Notification(orderId, topic, "Order #" + orderId + ": " + text));
-        log.info("NOTIFY order #{}: {}", orderId, text);
+        log.info("Received {} (schema v{}) for order #{}", topic, version, orderId);
+        notificationService.save(KafkaRecords.eventId(record), topic, orderId, text);
     }
 }

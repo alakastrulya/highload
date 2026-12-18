@@ -10,20 +10,29 @@ spring:
     password: ${DB_PASSWORD:postgres}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: none
     open-in-view: false
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
-        spring.json.add.type.headers: false
+        max.block.ms: 5000
     consumer:
       group-id: order-service-group
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+replica:
+  enabled: ${REPLICA_ENABLED:true}
+  url: ${REPLICA_DB_URL:jdbc:postgresql://localhost:5433/orders_db}
+  username: ${DB_USER:postgres}
+  password: ${DB_PASSWORD:postgres}
+
+outbox:
+  poll-interval-ms: 500
 
 logging:
   level:

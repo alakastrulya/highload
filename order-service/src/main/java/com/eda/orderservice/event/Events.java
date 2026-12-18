@@ -9,7 +9,10 @@ public class Events {
     public static final String PRODUCTION_FAILED    = "production.failed";
 
 
-    public record OrderPlaced(Long orderId, String customerName, String candyType, Integer quantity) { }
+    public static final int ORDER_PLACED_SCHEMA_VERSION = 2;
+
+    public record OrderPlaced(Long orderId, String customerName, String candyType, Integer quantity,
+                              String priority) { }
 
     public record FactoryEvent(Long orderId, String reason, String lineName, Long batchId) { }
 }

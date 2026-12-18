@@ -23,7 +23,7 @@ public class ProductionLine {
         this.remainingCapacity = dailyCapacity;
     }
 
-    public void produce(int qty) { this.remainingCapacity -= qty; }
+
 
     public Long getId() { return id; }
     public String getName() { return name; }

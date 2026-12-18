@@ -1,5 +1,7 @@
 package com.eda.warehouseservice.event;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 public class Events {
 
     public static final String ORDER_PLACED         = "order.placed";
@@ -9,6 +11,8 @@ public class Events {
     public static final String PRODUCTION_FAILED    = "production.failed";
 
 
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record OrderPlaced(Long orderId, String customerName, String candyType, Integer quantity) { }
 
 
